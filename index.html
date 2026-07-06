@@ -1,0 +1,885 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1.0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Сигнали водолаза — Тест</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/fontsource/fonts/inter@latest/ukr-cyrillic-400-normal.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/fontsource/fonts/inter@latest/ukr-cyrillic-600-normal.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/fontsource/fonts/inter@latest/ukr-cyrillic-700-normal.css">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  :root {
+    --deep: #0a2540;
+    --sea: #0d4f8b;
+    --aqua: #1ca8d8;
+    --gold: #ffc857;
+    --green: #2ecc71;
+    --red: #e74c3c;
+    --glass: rgba(255,255,255,0.08);
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  html, body {
+    height: 100%;
+    overflow: hidden;
+  }
+  body {
+    font-family: 'Inter', system-ui, sans-serif;
+    background: linear-gradient(180deg, #0a2540 0%, #0d4f8b 50%, #1ca8d8 100%);
+    color: #fff;
+    position: relative;
+    padding-top: var(--safe-top);
+    padding-bottom: var(--safe-bottom);
+  }
+  .bubbles { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 0; }
+  .bubble {
+    position: absolute; bottom: -100px;
+    background: radial-gradient(circle at 30% 30%, rgba(255,255,255,0.6), rgba(255,255,255,0.1));
+    border-radius: 50%;
+    animation: rise linear infinite;
+  }
+  @keyframes rise {
+    0% { transform: translateY(0) translateX(0); opacity: 0; }
+    10% { opacity: 0.6; }
+    100% { transform: translateY(-110vh) translateX(30px); opacity: 0; }
+  }
+
+  .app {
+    position: relative; z-index: 1;
+    max-width: 900px; margin: 0 auto;
+    height: 100%;
+    display: flex; flex-direction: column;
+    padding: 12px 14px 14px;
+    overflow: hidden;
+  }
+
+  header {
+    text-align: center;
+    flex-shrink: 0;
+    padding-bottom: 8px;
+  }
+  .logo {
+    display: inline-flex; align-items: center; gap: 8px;
+    font-size: 10px; letter-spacing: 2px; text-transform: uppercase;
+    color: var(--gold); font-weight: 600;
+  }
+  .logo-icon {
+    width: 28px; height: 28px;
+    background: var(--gold); border-radius: 50%;
+    display: grid; place-items: center;
+    box-shadow: 0 0 12px rgba(255,200,87,0.5);
+  }
+  h1 {
+    font-size: clamp(20px, 5.5vw, 28px);
+    margin-top: 4px;
+    background: linear-gradient(90deg, #fff, #a8e0f5);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    font-weight: 700;
+    line-height: 1.1;
+  }
+  .subtitle { color: rgba(255,255,255,0.7); margin-top: 2px; font-size: 11px; }
+
+  #screen {
+    flex: 1;
+    display: flex; flex-direction: column;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .screen {
+    animation: fadeIn 0.35s ease;
+    display: flex; flex-direction: column;
+    flex: 1;
+    min-height: 0;
+  }
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* МЕНЮ */
+  .menu-card {
+    background: var(--glass);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 1px solid rgba(255,255,255,0.15);
+    border-radius: 18px;
+    padding: 18px 16px;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  .menu-card h2 { font-size: 18px; margin-bottom: 4px; }
+  .menu-card p { color: rgba(255,255,255,0.7); margin-bottom: 14px; font-size: 12px; }
+
+  .mode-group { margin-bottom: 12px; }
+  .mode-label {
+    font-size: 10px; text-transform: uppercase; letter-spacing: 1.5px;
+    color: var(--gold); margin-bottom: 6px; font-weight: 600;
+  }
+  .mode-options { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .mode-btn {
+    background: rgba(255,255,255,0.05);
+    border: 2px solid rgba(255,255,255,0.15);
+    color: #fff; padding: 10px 8px;
+    border-radius: 12px; cursor: pointer;
+    font-family: inherit; font-size: 13px; font-weight: 600;
+    transition: all 0.2s;
+    display: flex; flex-direction: column; align-items: center; gap: 2px;
+  }
+  .mode-btn.active {
+    background: linear-gradient(135deg, var(--aqua), var(--sea));
+    border-color: var(--gold);
+  }
+  .mode-btn .emoji { font-size: 20px; }
+  .mode-btn small { font-size: 9px; font-weight: 400; opacity: 0.8; text-align: center; }
+
+  .start-btn {
+    width: 100%; padding: 14px;
+    background: linear-gradient(135deg, var(--gold), #ff9a3c);
+    border: none; border-radius: 12px;
+    color: var(--deep); font-family: inherit;
+    font-size: 14px; font-weight: 700;
+    cursor: pointer; letter-spacing: 1px;
+    text-transform: uppercase;
+    transition: all 0.2s;
+    margin-top: 8px;
+  }
+  .start-btn:disabled { opacity: 0.5; }
+
+  /* HUD */
+  .game-hud {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;
+    margin-bottom: 8px;
+    flex-shrink: 0;
+  }
+  .hud-item {
+    background: var(--glass);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 10px;
+    padding: 6px 4px;
+    text-align: center;
+  }
+  .hud-label {
+    font-size: 9px; text-transform: uppercase; letter-spacing: 1px;
+    color: rgba(255,255,255,0.6); margin-bottom: 2px;
+  }
+  .hud-value { font-size: 16px; font-weight: 700; color: var(--gold); }
+  .hud-value.green { color: var(--green); }
+
+  /* SIGNAL CARD */
+  .signal-card {
+    background: linear-gradient(135deg, rgba(13,79,139,0.6), rgba(10,37,64,0.8));
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 1px solid rgba(255,255,255,0.15);
+    border-radius: 14px;
+    padding: 8px 12px;
+    margin-bottom: 8px;
+    text-align: center;
+    position: relative;
+    flex-shrink: 0;
+  }
+  .signal-tag {
+    display: inline-block;
+    background: rgba(255,200,87,0.15);
+    color: var(--gold);
+    padding: 3px 10px; border-radius: 12px;
+    font-size: 9px; letter-spacing: 1px;
+    text-transform: uppercase; font-weight: 600;
+  }
+  .signal-question {
+    font-size: 11px; color: rgba(255,255,255,0.7);
+    margin: 4px 0;
+  }
+  .signal-visual {
+    height: 50px;
+    display: flex; align-items: center; justify-content: center;
+    position: relative;
+  }
+  .rope {
+    width: 5px; height: 100%;
+    background: linear-gradient(180deg, #8b6f47, #5d4a2f);
+    border-radius: 3px;
+    position: relative;
+  }
+  .rope::before, .rope::after {
+    content: ''; position: absolute; left: 50%;
+    width: 14px; height: 14px; border-radius: 50%;
+    transform: translateX(-50%);
+  }
+  .rope::before {
+    top: 0;
+    background: radial-gradient(circle at 30% 30%, #ddd, #888);
+  }
+  .rope::after {
+    bottom: 0;
+    background: radial-gradient(circle at 30% 30%, #555, #222);
+  }
+  .tug-indicator {
+    position: absolute;
+    left: 50%; top: 50%;
+    transform: translate(-50%, -50%);
+    font-size: 22px;
+    animation: tugPulse 0.8s ease infinite;
+  }
+  @keyframes tugPulse {
+    0%, 100% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+    50% { transform: translate(-50%, -50%) scale(1.15); opacity: 0.7; }
+  }
+  .signal-name {
+    font-size: clamp(15px, 4.5vw, 20px);
+    font-weight: 700;
+    line-height: 1.2;
+    margin-top: 2px;
+  }
+  .signal-number {
+    color: var(--gold);
+    font-size: 10px;
+    letter-spacing: 1.5px;
+    margin-top: 2px;
+  }
+
+  /* ЗНАЧЕННЯ (великий текст для режиму "Значення → Сигнал") */
+  .meaning-text {
+    font-size: clamp(16px, 4.8vw, 22px);
+    font-weight: 600;
+    line-height: 1.3;
+    color: #fff;
+    padding: 10px 6px;
+    text-align: center;
+  }
+  .meaning-text::before {
+    content: '💬';
+    display: block;
+    font-size: 28px;
+    margin-bottom: 6px;
+  }
+
+  /* ANSWERS */
+  .answers {
+    display: grid; gap: 6px;
+    flex: 1;
+    min-height: 0;
+  }
+  .answer-btn {
+    background: rgba(255,255,255,0.06);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border: 2px solid rgba(255,255,255,0.12);
+    color: #fff;
+    padding: 8px 10px;
+    border-radius: 12px;
+    text-align: left;
+    cursor: pointer;
+    font-family: inherit;
+    font-size: 12px;
+    line-height: 1.3;
+    transition: all 0.2s;
+    display: flex; align-items: center; gap: 8px;
+    min-height: 44px;
+  }
+  .answer-btn:hover:not(:disabled) {
+    background: rgba(255,255,255,0.12);
+  }
+  .answer-btn:active:not(:disabled) {
+    transform: scale(0.98);
+  }
+  .answer-letter {
+    flex-shrink: 0;
+    width: 26px; height: 26px;
+    background: rgba(255,255,255,0.1);
+    border-radius: 8px;
+    display: grid; place-items: center;
+    font-weight: 700; color: var(--gold);
+    font-size: 12px;
+  }
+  .answer-btn.correct {
+    background: rgba(46,204,113,0.2);
+    border-color: var(--green);
+  }
+  .answer-btn.correct .answer-letter { background: var(--green); color: #fff; }
+  .answer-btn.wrong {
+    background: rgba(231,76,60,0.2);
+    border-color: var(--red);
+  }
+  .answer-btn.wrong .answer-letter { background: var(--red); color: #fff; }
+
+  .feedback {
+    margin-top: 6px;
+    padding: 8px 10px;
+    border-radius: 10px;
+    font-size: 11px;
+    line-height: 1.3;
+    display: none;
+    flex-shrink: 0;
+  }
+  .feedback.show { display: block; }
+  .feedback.correct {
+    background: rgba(46,204,113,0.15);
+    border: 1px solid rgba(46,204,113,0.4);
+    color: #a8f0c4;
+  }
+  .feedback.wrong {
+    background: rgba(231,76,60,0.15);
+    border: 1px solid rgba(231,76,60,0.4);
+    color: #ffb4a8;
+  }
+  .feedback strong { color: #fff; }
+
+  .next-btn {
+    margin-top: 6px;
+    width: 100%; padding: 12px;
+    background: linear-gradient(135deg, var(--aqua), var(--sea));
+    border: none; border-radius: 12px;
+    color: #fff; font-family: inherit;
+    font-size: 13px; font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: none;
+    flex-shrink: 0;
+    min-height: 44px;
+  }
+  .next-btn.show { display: block; }
+  .next-btn:active { transform: scale(0.98); }
+
+  /* RESULT */
+  .result-card {
+    background: var(--glass);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 1px solid rgba(255,255,255,0.15);
+    border-radius: 18px;
+    padding: 24px 16px;
+    text-align: center;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  .result-emoji { font-size: 56px; margin-bottom: 8px; }
+  .result-title { font-size: 24px; margin-bottom: 4px; }
+  .result-score {
+    font-size: 44px; font-weight: 700;
+    background: linear-gradient(90deg, var(--gold), #ff9a3c);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    margin: 8px 0;
+  }
+  .result-subtitle { color: rgba(255,255,255,0.7); margin-bottom: 12px; font-size: 12px; }
+  .result-stats {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+    margin-bottom: 16px;
+  }
+  .stat-box {
+    background: rgba(255,255,255,0.05);
+    border-radius: 12px; padding: 12px;
+  }
+  .stat-box .num { font-size: 24px; font-weight: 700; }
+  .stat-box .lbl { font-size: 10px; color: rgba(255,255,255,0.6); text-transform: uppercase; letter-spacing: 1px; }
+
+  .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .btn-secondary {
+    padding: 14px;
+    background: rgba(255,255,255,0.1);
+    border: 1px solid rgba(255,255,255,0.2);
+    border-radius: 12px;
+    color: #fff; font-family: inherit;
+    font-size: 13px; font-weight: 600;
+    cursor: pointer;
+    min-height: 44px;
+  }
+
+  /* Десктоп */
+  @media (min-width: 600px) {
+    .app { padding: 24px 20px; }
+    header { padding-bottom: 16px; }
+    .logo { font-size: 12px; }
+    .logo-icon { width: 36px; height: 36px; }
+    h1 { font-size: 36px; margin-top: 10px; }
+    .subtitle { font-size: 14px; }
+    .menu-card { padding: 28px 24px; }
+    .menu-card h2 { font-size: 22px; }
+    .menu-card p { font-size: 14px; margin-bottom: 20px; }
+    .mode-group { margin-bottom: 20px; }
+    .mode-label { font-size: 12px; }
+    .mode-btn { padding: 16px 12px; font-size: 14px; }
+    .mode-btn .emoji { font-size: 24px; }
+    .mode-btn small { font-size: 11px; }
+    .start-btn { padding: 16px; font-size: 15px; }
+    .game-hud { gap: 10px; margin-bottom: 16px; }
+    .hud-item { padding: 12px; border-radius: 12px; }
+    .hud-label { font-size: 10px; }
+    .hud-value { font-size: 20px; }
+    .signal-card { padding: 16px 20px; margin-bottom: 14px; border-radius: 18px; }
+    .signal-tag { font-size: 11px; padding: 4px 12px; }
+    .signal-question { font-size: 13px; margin: 8px 0; }
+    .signal-visual { height: 80px; }
+    .rope { width: 7px; }
+    .rope::before, .rope::after { width: 18px; height: 18px; }
+    .tug-indicator { font-size: 32px; }
+    .signal-name { font-size: 24px; }
+    .signal-number { font-size: 12px; }
+    .meaning-text { font-size: 22px; }
+    .answers { gap: 10px; }
+    .answer-btn { padding: 14px 16px; font-size: 14px; border-radius: 14px; }
+    .answer-letter { width: 32px; height: 32px; font-size: 13px; }
+    .feedback { padding: 12px 14px; font-size: 13px; margin-top: 12px; }
+    .next-btn { padding: 14px; font-size: 14px; margin-top: 12px; }
+    .result-card { padding: 32px 24px; }
+    .result-emoji { font-size: 64px; }
+    .result-title { font-size: 28px; }
+    .result-score { font-size: 52px; }
+  }
+</style>
+</head>
+<body>
+<div class="bubbles" id="bubbles"></div>
+
+<div class="app">
+  <header>
+    <div class="logo">
+      <div class="logo-icon">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+          <circle cx="12" cy="10" r="6" fill="#0a2540"/>
+          <circle cx="12" cy="10" r="4" fill="#1ca8d8"/>
+          <rect x="10" y="16" width="4" height="4" fill="#0a2540"/>
+          <path d="M8 20 L16 20 L15 22 L9 22 Z" fill="#0a2540"/>
+        </svg>
+      </div>
+      <span>Дайвінг Тренування</span>
+    </div>
+    <h1>Сигнали водолаза</h1>
+    <p class="subtitle">Тест на знання умовних сигналів зв'язку</p>
+  </header>
+
+  <div id="screen"></div>
+</div>
+
+<script>
+  (function makeBubbles(){
+    const c = document.getElementById('bubbles');
+    for (let i = 0; i < 15; i++) {
+      const b = document.createElement('div');
+      b.className = 'bubble';
+      const s = Math.random() * 20 + 6;
+      b.style.width = s + 'px';
+      b.style.height = s + 'px';
+      b.style.left = Math.random() * 100 + '%';
+      b.style.animationDuration = (Math.random() * 10 + 10) + 's';
+      b.style.animationDelay = (Math.random() * 10) + 's';
+      c.appendChild(b);
+    }
+  })();
+
+  const signals = [
+    { id: 1, name: "Смикнути 1 раз", icon: "⚡" },
+    { id: 2, name: "Смикнути 2 рази", icon: "⚡⚡" },
+    { id: 3, name: "Смикнути 3 рази", icon: "⚡⚡⚡" },
+    { id: 4, name: "Смикнути 4 рази", icon: "⚡⚡⚡⚡" },
+    { id: 5, name: "Часті смикання понад 4 рази", icon: "⚡⚡⚡⚡⚡" },
+    { id: 6, name: "Потрясти 1 раз", icon: "🌊" },
+    { id: 7, name: "Потрясти 2 рази", icon: "🌊🌊" },
+    { id: 8, name: "Потрясти 3 рази", icon: "🌊🌊🌊" },
+    { id: 9, name: "Смикнути 1 раз і потрясти", icon: "⚡🌊" },
+    { id: 10, name: "Смикнути 2 рази і потрясти", icon: "⚡⚡🌊" },
+    { id: 11, name: "Смикнути 1 раз і потягнути", icon: "⚡➡" },
+    { id: 12, name: "Смикнути 2 рази і потягнути", icon: "⚡⚡➡" },
+    { id: 13, name: "Смикнути, потрясти і смикнути", icon: "⚡🌊⚡" }
+  ];
+
+  const meanings = {
+    1: {
+      toVent: "Як почуваєш? Повтори. Вибирай слабину до себе",
+      toOther: "Як почуваєш? Повтори. Вибирай слабину до себе",
+      fromVent: "Я на ґрунті. Почуваю себе добре. Вибери слабину. Повтори",
+      fromOther: "Я на ґрунті. Почуваю себе добре. Вибери слабину. Повтори"
+    },
+    2: {
+      toVent: "Провентилюй скафандр",
+      toOther: "Перевір запас повітря",
+      fromVent: "Більше повітря",
+      fromOther: "Роблю заміну газової суміші у мішку. Перевірив запас повітря"
+    },
+    3: {
+      toVent: "Починаємо підйом. Виходь на поверхню",
+      toOther: "Починаємо підйом. Виходь на поверхню",
+      fromVent: "Піднімай нагору. Виходжу на поверхню",
+      fromOther: "Піднімай нагору. Виходжу на поверхню"
+    },
+    4: {
+      toVent: "Даємо менше повітря",
+      toOther: "Даємо менше повітря",
+      fromVent: "Менше повітря",
+      fromOther: "Менше повітря"
+    },
+    5: {
+      toVent: "—",
+      toOther: "—",
+      fromVent: "Тривога! Мені погано! Піднімай скоріше!",
+      fromOther: "Тривога! Мені погано! Піднімай скоріше!"
+    },
+    6: {
+      toVent: "Стоп. Припини спуск (підйом, рух далі)",
+      toOther: "Стоп. Припини спуск (підйом, рух далі)",
+      fromVent: "Стоп. Зупини спуск (підйом)!",
+      fromOther: "Стоп. Зупини спуск (підйом)!"
+    },
+    7: {
+      toVent: "Продовжуй спуск (рух, іди прямо)",
+      toOther: "Продовжуй спуск (рух, іди прямо)",
+      fromVent: "Продовжуй спуск. Потруй шланг-кабель",
+      fromOther: "Продовжуй спуск. Потруй шланг-кабель"
+    },
+    8: {
+      toVent: "Стій на місці! Спускаємо водолаза",
+      toOther: "Стій на місці! Спускаємо водолаза",
+      fromVent: "Заплутався, не можу вийти без допомоги",
+      fromOther: "Заплутався, не можу вийти без допомоги"
+    },
+    9: {
+      toVent: "Іди праворуч",
+      toOther: "Іди праворуч",
+      fromVent: "Іду праворуч",
+      fromOther: "Іду праворуч"
+    },
+    10: {
+      toVent: "Іди ліворуч",
+      toOther: "Іди ліворуч",
+      fromVent: "Іду ліворуч",
+      fromOther: "Іду ліворуч"
+    },
+    11: {
+      toVent: "Подаємо інструмент",
+      toOther: "Подаємо інструмент",
+      fromVent: "Подавайте інструмент",
+      fromOther: "Подавайте інструмент"
+    },
+    12: {
+      toVent: "Подаємо кінець",
+      toOther: "Подаємо кінець",
+      fromVent: "Подавайте кінець",
+      fromOther: "Подавайте кінець"
+    },
+    13: {
+      toVent: "Запасний сигнал",
+      toOther: "Запасний сигнал",
+      fromVent: "Запасний сигнал",
+      fromOther: "Запасний сигнал"
+    }
+  };
+
+  const state = {
+    direction: null,
+    equipment: null,
+    testType: null,   // 'signalToMeaning' | 'meaningToSignal'
+    questions: [],
+    current: 0,
+    score: 0,
+    total: 10,
+    answered: false
+  };
+
+  const screen = document.getElementById('screen');
+
+  function renderMenu() {
+    screen.innerHTML = `
+      <div class="screen">
+        <div class="menu-card">
+          <h2>🎯 Обрати режим тесту</h2>
+          <p>Обери тип, напрямок та спорядження</p>
+
+          <div class="mode-group">
+            <div class="mode-label">📋 Тип тесту</div>
+            <div class="mode-options">
+              <button class="mode-btn" data-type="signalToMeaning">
+                <span class="emoji">⚡ → 💬</span>
+                <span>Сигнал → Значення</span>
+                <small>Що означає сигнал?</small>
+              </button>
+              <button class="mode-btn" data-type="meaningToSignal">
+                <span class="emoji">💬 → ⚡</span>
+                <span>Значення → Сигнал</span>
+                <small>Який сигнал це означає?</small>
+              </button>
+            </div>
+          </div>
+
+          <div class="mode-group">
+            <div class="mode-label">🧭 Напрямок</div>
+            <div class="mode-options">
+              <button class="mode-btn" data-dir="to">
+                <span class="emoji">⬇️</span>
+                <span>До водолаза</span>
+                <small>Ти на поверхні</small>
+              </button>
+              <button class="mode-btn" data-dir="from">
+                <span class="emoji">⬆️</span>
+                <span>Від водолаза</span>
+                <small>Водолаз подає</small>
+              </button>
+            </div>
+          </div>
+
+          <div class="mode-group">
+            <div class="mode-label">🤿 Спорядження</div>
+            <div class="mode-options">
+              <button class="mode-btn" data-eq="vent">
+                <span class="emoji">💨</span>
+                <span>Вентилюється</span>
+                <small>З подачею повітря</small>
+              </button>
+              <button class="mode-btn" data-eq="other">
+                <span class="emoji">🫁</span>
+                <span>Інші схеми</span>
+                <small>Відкрита/замкнена</small>
+              </button>
+            </div>
+          </div>
+
+          <button class="start-btn" id="startBtn" disabled>Почати тест</button>
+        </div>
+      </div>
+    `;
+
+    const btns = screen.querySelectorAll('.mode-btn');
+    btns.forEach(b => {
+      b.addEventListener('click', () => {
+        if (b.dataset.type) {
+          state.testType = b.dataset.type;
+          screen.querySelectorAll('[data-type]').forEach(x => x.classList.remove('active'));
+          b.classList.add('active');
+        } else if (b.dataset.dir) {
+          state.direction = b.dataset.dir;
+          screen.querySelectorAll('[data-dir]').forEach(x => x.classList.remove('active'));
+          b.classList.add('active');
+        } else if (b.dataset.eq) {
+          state.equipment = b.dataset.eq;
+          screen.querySelectorAll('[data-eq]').forEach(x => x.classList.remove('active'));
+          b.classList.add('active');
+        }
+        document.getElementById('startBtn').disabled = !(state.direction && state.equipment && state.testType);
+      });
+    });
+
+    document.getElementById('startBtn').addEventListener('click', startTest);
+  }
+
+  function startTest() {
+    const key = getMeaningKey();
+    const available = signals.filter(s => meanings[s.id][key] !== "—");
+
+    const shuffled = [...available].sort(() => Math.random() - 0.5);
+    state.questions = shuffled.slice(0, Math.min(state.total, shuffled.length));
+    state.current = 0;
+    state.score = 0;
+
+    renderQuestion();
+  }
+
+  function getMeaningKey() {
+    return state.direction === 'to'
+      ? (state.equipment === 'vent' ? 'toVent' : 'toOther')
+      : (state.equipment === 'vent' ? 'fromVent' : 'fromOther');
+  }
+
+  function getDirectionLabel() {
+    return state.direction === 'to' ? 'До водолаза' : 'Від водолаза';
+  }
+  function getEquipmentLabel() {
+    return state.equipment === 'vent' ? 'Вентилюється' : 'Інші схеми';
+  }
+  function getTestTypeLabel() {
+    return state.testType === 'signalToMeaning' ? 'Сигнал → Значення' : 'Значення → Сигнал';
+  }
+
+  function renderQuestion() {
+    const q = state.questions[state.current];
+    const key = getMeaningKey();
+    const correctMeaning = meanings[q.id][key];
+
+    let questionHTML = '';
+    let correctAnswer = '';
+    let allAnswers = [];
+
+    if (state.testType === 'signalToMeaning') {
+      // Показуємо СИГНАЛ → треба обрати ЗНАЧЕННЯ
+      correctAnswer = correctMeaning;
+      const others = signals
+        .filter(s => s.id !== q.id && meanings[s.id][key] !== "—")
+        .map(s => meanings[s.id][key]);
+      const uniqueOthers = [...new Set(others)].sort(() => Math.random() - 0.5).slice(0, 3);
+      allAnswers = [correctMeaning, ...uniqueOthers].sort(() => Math.random() - 0.5);
+
+      questionHTML = `
+        <div class="signal-card">
+          <div class="signal-tag">${getDirectionLabel()} · ${getEquipmentLabel()}</div>
+          <div class="signal-question">Що означає цей сигнал?</div>
+          <div class="signal-visual">
+            <div class="rope">
+              <div class="tug-indicator">${q.icon}</div>
+            </div>
+          </div>
+          <div class="signal-name">${q.name}</div>
+          <div class="signal-number">СИГНАЛ №${q.id}</div>
+        </div>
+      `;
+    } else {
+      // Показуємо ЗНАЧЕННЯ → треба обрати СИГНАЛ
+      correctAnswer = q.name;
+      const otherSignals = signals
+        .filter(s => s.id !== q.id && meanings[s.id][key] !== "—")
+        .sort(() => Math.random() - 0.5)
+        .slice(0, 3);
+      allAnswers = [q, ...otherSignals].map(s => s.name).sort(() => Math.random() - 0.5);
+
+      questionHTML = `
+        <div class="signal-card">
+          <div class="signal-tag">${getDirectionLabel()} · ${getEquipmentLabel()}</div>
+          <div class="signal-question">Який сигнал означає це повідомлення?</div>
+          <div class="meaning-text">${correctMeaning}</div>
+        </div>
+      `;
+    }
+
+    const letters = ['А', 'Б', 'В', 'Г'];
+
+    screen.innerHTML = `
+      <div class="screen">
+        <div class="game-hud">
+          <div class="hud-item">
+            <div class="hud-label">Питання</div>
+            <div class="hud-value">${state.current + 1}/${state.questions.length}</div>
+          </div>
+          <div class="hud-item">
+            <div class="hud-label">Правильно</div>
+            <div class="hud-value green">${state.score}</div>
+          </div>
+          <div class="hud-item">
+            <div class="hud-label">Тип</div>
+            <div class="hud-value" style="font-size:10px;color:#fff;">${getTestTypeLabel()}</div>
+          </div>
+        </div>
+
+        ${questionHTML}
+
+        <div class="answers" id="answers">
+          ${allAnswers.map((a, i) => `
+            <button class="answer-btn" data-idx="${i}">
+              <span class="answer-letter">${letters[i]}</span>
+              <span>${a}</span>
+            </button>
+          `).join('')}
+        </div>
+
+        <div class="feedback" id="feedback"></div>
+        <button class="next-btn" id="nextBtn">
+          ${state.current + 1 === state.questions.length ? 'Результат →' : 'Наступне →'}
+        </button>
+      </div>
+    `;
+
+    state.answered = false;
+
+    screen.querySelectorAll('.answer-btn').forEach(btn => {
+      btn.addEventListener('click', () => handleAnswer(btn, allAnswers, correctAnswer, q));
+    });
+
+    document.getElementById('nextBtn').addEventListener('click', () => {
+      state.current++;
+      if (state.current >= state.questions.length) {
+        renderResult();
+      } else {
+        renderQuestion();
+      }
+    });
+  }
+
+  function handleAnswer(btn, allAnswers, correctAnswer, q) {
+    if (state.answered) return;
+    state.answered = true;
+
+    const chosen = allAnswers[parseInt(btn.dataset.idx)];
+    const isCorrect = chosen === correctAnswer;
+
+    if (isCorrect) state.score++;
+
+    screen.querySelectorAll('.answer-btn').forEach((b, i) => {
+      b.disabled = true;
+      if (allAnswers[i] === correctAnswer) b.classList.add('correct');
+      else if (b === btn) b.classList.add('wrong');
+    });
+
+    const fb = document.getElementById('feedback');
+    if (isCorrect) {
+      fb.className = 'feedback show correct';
+      if (state.testType === 'signalToMeaning') {
+        fb.innerHTML = `✅ <strong>Правильно!</strong> Сигнал «${q.name}» означає саме це.`;
+      } else {
+        fb.innerHTML = `✅ <strong>Правильно!</strong> Це значення має сигнал «${q.name}».`;
+      }
+    } else {
+      fb.className = 'feedback show wrong';
+      if (state.testType === 'signalToMeaning') {
+        fb.innerHTML = `❌ Неправильно. Сигнал «${q.name}» означає: <em>${correctAnswer}</em>`;
+      } else {
+        fb.innerHTML = `❌ Неправильно. Це значення відповідає сигналу: <em>${correctAnswer}</em>`;
+      }
+    }
+
+    document.getElementById('nextBtn').classList.add('show');
+  }
+
+  function renderResult() {
+    const pct = Math.round((state.score / state.questions.length) * 100);
+    let emoji = '🏆', title = 'Чудово!';
+    if (pct < 50) { emoji = '🌊'; title = 'Треба повторити'; }
+    else if (pct < 80) { emoji = '🤿'; title = 'Непогано!'; }
+    else if (pct < 100) { emoji = '⭐'; title = 'Відмінно!'; }
+
+    screen.innerHTML = `
+      <div class="screen">
+        <div class="result-card">
+          <div class="result-emoji">${emoji}</div>
+          <div class="result-title">${title}</div>
+          <div class="result-score">${state.score}/${state.questions.length}</div>
+          <div class="result-subtitle">Правильних: ${pct}% · ${getTestTypeLabel()}</div>
+
+          <div class="result-stats">
+            <div class="stat-box">
+              <div class="num" style="color:var(--green);">${state.score}</div>
+              <div class="lbl">Правильно</div>
+            </div>
+            <div class="stat-box">
+              <div class="num" style="color:var(--red);">${state.questions.length - state.score}</div>
+              <div class="lbl">Помилок</div>
+            </div>
+          </div>
+
+          <div class="btn-row">
+            <button class="btn-secondary" id="menuBtn">🏠 Меню</button>
+            <button class="start-btn" id="retryBtn">🔄 Ще раз</button>
+          </div>
+        </div>
+      </div>
+    `;
+
+    document.getElementById('menuBtn').addEventListener('click', () => {
+      state.direction = null;
+      state.equipment = null;
+      state.testType = null;
+      renderMenu();
+    });
+    document.getElementById('retryBtn').addEventListener('click', startTest);
+  }
+
+  renderMenu();
+</script>
+</body>
+</html>
+
